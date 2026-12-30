@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose owns every pixel; this shell theme only removes the action bar and keeps the
+         window transparent for edge-to-edge drawing. System bar appearance is controlled by
+         MainActivity.enableEdgeToEdge(...) so light/dark themes both keep readable icons. -->
+    <style name="Theme.AndroidSensorLab" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lab_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+</resources>

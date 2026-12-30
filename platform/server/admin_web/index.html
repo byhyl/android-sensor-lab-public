@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SensorLab 账号授权管理</title>
+  <link rel="stylesheet" href="app.css?v=7">
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-glow"></div>
+    <div class="login-card">
+      <div class="brand">
+        <div class="logo">SL</div>
+        <div>
+          <h1>SensorLab</h1>
+          <p>账号与授权管理</p>
+        </div>
+      </div>
+      <form id="loginForm">
+        <label>管理员邮箱<input id="loginEmail" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
+        <label>密码
+          <span class="password-wrap">
+            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="至少 8 位">
+            <button type="button" class="eye" id="togglePassword" aria-label="显示密码">显示</button>
+          </span>
+        </label>
+        <button class="btn primary block" type="submit">登录管理后台</button>
+      </form>
+      <div id="loginError" class="error" hidden></div>
+      <p class="hint">仅 admin 角色可登录；账号与 PC / Android 客户端共用同一服务。</p>
+    </div>
+  </div>
+
+  <div id="appView" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand small">
+        <div class="logo">SL</div>
+        <div><strong>SensorLab</strong><span>管理后台</span></div>
+      </div>
+      <div class="side-label">工作台</div>
+      <nav id="nav">
+        <button data-page="dashboard" class="active"><span class="nav-ico">▦</span>仪表盘</button>
+        <button data-page="users"><span class="nav-ico">●</span>用户与授权</button>
+        <button data-page="requests">模块申请</button>
+        <button data-page="devices"><span class="nav-ico">▤</span>设备</button>
+        <button data-page="audit"><span class="nav-ico">≡</span>审计日志</button>
+      </nav>
+      <div class="side-label">运维</div>
+      <nav>
+        <button data-page="updates"><span class="nav-ico">↑</span>版本发布</button>
+        <button data-page="legacy"><span class="nav-ico">↺</span>RSTao 迁移</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="admin-card">
+          <div class="avatar" id="adminAvatar">A</div>
+          <div class="admin-meta"><strong id="adminEmail">--</strong><span>管理员</span></div>
+        </div>
+        <button id="logoutBtn" class="btn ghost small block">退出登录</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="page-head">
+          <div class="eyebrow">ADMIN CONSOLE</div>
+          <h2 id="pageTitle">仪表盘</h2>
+          <p id="pageDesc">平台账号、授权与设备总览</p>
+        </div>
+        <div class="top-actions">
+          <span class="badge ok" id="serverBadge">服务在线</span>
+          <button class="btn ghost" id="refreshBtn">刷新数据</button>
+        </div>
+      </header>
+
+      <section id="page-requests" class="page" hidden><div id="moduleRequests"></div></section>
+      <section id="page-dashboard" class="page" hidden>
+        <div class="stats" id="statCards"></div>
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><h3>最近操作</h3><button class="btn ghost small" data-goto="audit">查看全部</button></div>
+            <div class="table-wrap"><table id="recentAuditTable"><thead><tr><th>时间</th><th>操作</th><th>操作人</th><th>目标</th></tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>快捷入口</h3></div>
+            <div class="quick-actions">
+              <button class="btn primary" id="quickCreateUser">+ 新建用户</button>
+              <button class="btn ghost" data-goto="users">去授权</button>
+              <button class="btn ghost" data-goto="devices">设备管理</button>
+              <button class="btn ghost" data-goto="audit">审计日志</button>
+            </div>
+            <div class="note-card">
+              <strong>授权方式</strong>
+              <p>管理员直接为账号开通授权，无订阅与支付。旧 RSTao 授权码可在「RSTao 迁移」中导入。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-users" class="page" hidden>
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-box"><span>⌕</span><input id="userSearch" type="search" placeholder="搜索邮箱、显示名…"></div>
+            <div class="filters" id="userFilters">
+              <button data-filter="all" class="active">全部</button>
+              <button data-filter="licensed">已授权</button>
+              <button data-filter="unlicensed">未授权</button>
+              <button data-filter="disabled">已禁用</button>
+              <button data-filter="admin">管理员</button>
+            </div>
+            <span class="spacer"></span>
+            <button class="btn primary" id="createUserBtn">+ 新建用户</button>
+            <button class="btn ghost" id="reloadUsersBtn">刷新</button>
+          </div>
+          <div class="table-wrap"><table id="usersTable">
+            <thead><tr><th>用户</th><th>角色</th><th>授权</th><th>设备</th><th>状态</th><th class="right">操作</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <div class="table-foot" id="userCount"></div>
+        </div>
+      </section>
+
+      <section id="page-devices" class="page" hidden>
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-box"><span>⌕</span><input id="deviceSearch" type="search" placeholder="搜索邮箱、设备名…"></div>
+            <div class="filters" id="deviceFilters">
+              <button data-filter="all" class="active">全部</button>
+              <button data-filter="active">已绑定</button>
+              <button data-filter="revoked">已解绑</button>
+            </div>
+            <span class="spacer"></span>
+            <button class="btn ghost" id="reloadDevicesBtn">刷新</button>
+          </div>
+          <div class="table-wrap"><table id="devicesTable">
+            <thead><tr><th>用户</th><th>设备</th><th>平台</th><th>最近使用</th><th>状态</th><th class="right">操作</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <div class="table-foot" id="deviceCount"></div>
+        </div>
+      </section>
+
+      <section id="page-audit" class="page" hidden>
+        <div class="card">
+          <div class="toolbar">
+            <div class="filters" id="auditFilters">
+              <button data-filter="all" class="active">全部</button>
+              <button data-filter="grant">授权</button>
+              <button data-filter="user">用户</button>
+              <button data-filter="device">设备</button>
+              <button data-filter="update">版本</button>
+            </div>
+            <span class="spacer"></span>
+            <button class="btn ghost" id="reloadAuditBtn">刷新</button>
+          </div>
+          <div class="table-wrap"><table id="auditTable">
+            <thead><tr><th>时间</th><th>操作</th><th>操作人</th><th>目标</th><th>详情</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <div class="table-foot" id="auditCount"></div>
+        </div>
+      </section>
+
+      <section id="page-updates" class="page" hidden>
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><h3>发布客户端更新</h3></div>
+            <form id="updateForm" class="form-grid">
+              <label>平台<select id="upPlatform"><option value="windows">Windows</option><option value="android">Android</option><option value="macos">macOS</option></select></label>
+              <label>通道<select id="upChannel"><option value="stable">stable</option><option value="beta">beta</option></select></label>
+              <label>版本号<input id="upVersion" placeholder="1.0.1" required></label>
+              <label>安装包 URL<input id="upUrl" placeholder="https://oss.example/app-setup.exe" required></label>
+              <label class="wide">SHA-256<input id="upSha" placeholder="64 位 hex" required></label>
+              <label class="wide">更新说明<input id="upNotes" placeholder="更新内容（可选）"></label>
+              <div class="wide"><button class="btn primary" type="submit">发布更新</button></div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>已发布版本</h3></div>
+            <div class="table-wrap"><table id="updatesTable"><thead><tr><th>平台</th><th>通道</th><th>版本</th><th>发布时间</th><th>说明</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-legacy" class="page" hidden>
+        <div class="card">
+          <div class="card-head"><h3>导入 RSTao 旧激活数据库</h3></div>
+          <form id="legacyForm" class="form-grid">
+            <label class="wide">服务器本地 activation.db 路径<input id="legacyPath" placeholder="/opt/rstao/activation.db" required></label>
+            <div class="wide"><button class="btn primary" type="submit">开始导入</button></div>
+          </form>
+          <p class="hint">导入后，用户可在客户端/PC 用旧激活码或旧 RSA 授权迁移到新账号（一码一号，管理员可再调整授权）。</p>
+          <pre id="legacyResult" class="preview" hidden></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="rowMenu" class="row-menu" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <dialog id="grantDialog" class="dialog wide">
+    <form method="dialog" id="grantForm" class="dialog-form">
+      <div class="dialog-head">
+        <div><h3>开通授权</h3><p id="grantUser" class="muted"></p></div>
+        <button type="button" class="icon-btn" data-close aria-label="关闭">✕</button>
+      </div>
+      <div class="field-label">选择套餐</div>
+      <div class="plan-grid">
+        <label class="plan-card"><input type="radio" name="grantPlan" value="offline"><strong>离线版</strong><span>基础采集 · 本地使用</span></label>
+        <label class="plan-card"><input type="radio" name="grantPlan" value="standard" checked><strong>标准版</strong><span>采集 + 质检 + 标定</span></label>
+        <label class="plan-card"><input type="radio" name="grantPlan" value="pro"><strong>专业版</strong><span>GNSS 后处理 / INS 融合</span></label>
+      </div>
+      <div class="field-label">授权功能</div>
+      <div class="feature-grid">
+        <label class="chip-check"><input type="checkbox" value="core" checked><span>基础采集</span></label>
+        <label class="chip-check"><input type="checkbox" value="calibration" checked><span>相机标定</span></label>
+        <label class="chip-check"><input type="checkbox" value="quality" checked><span>质量分析</span></label>
+        <label class="chip-check"><input type="checkbox" value="reports" checked><span>报告导出</span></label>
+        <label class="chip-check"><input type="checkbox" value="gnss_ppk"><span>GNSS 后处理</span></label>
+        <label class="chip-check"><input type="checkbox" value="ins_fusion"><span>INS 组合</span></label>
+      </div>
+      <div class="field-label">有效期</div>
+      <div class="quick-row" id="expiryPresets">
+        <button type="button" data-days="7">7 天</button>
+        <button type="button" data-days="30" class="active">30 天</button>
+        <button type="button" data-days="365">1 年</button>
+        <button type="button" data-days="0">长期</button>
+      </div>
+      <label class="compact">自定义到期时间（可选）<input id="grantExpiry" type="datetime-local"></label>
+      <label class="compact">备注<input id="grantNote" placeholder="例如：内测用户 / 客户名称"></label>
+      <div class="dialog-actions"><button type="button" class="btn ghost" data-close>取消</button><button type="submit" class="btn primary">确认授权</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="createUserDialog" class="dialog">
+    <form method="dialog" id="createUserForm" class="dialog-form">
+      <div class="dialog-head"><div><h3>新建用户</h3><p class="muted">创建后可直接为其开通授权</p></div><button type="button" class="icon-btn" data-close>✕</button></div>
+      <label>邮箱<input id="cuEmail" type="email" required placeholder="user@example.com"></label>
+      <label>初始密码
+        <span class="password-wrap"><input id="cuPassword" type="text" required minlength="8" placeholder="至少 8 位"><button type="button" class="eye" id="genPassword">随机生成</button></span>
+      </label>
+      <div class="form-grid">
+        <label>显示名<input id="cuName" placeholder="可选"></label>
+        <label>角色<select id="cuRole"><option value="user">普通用户</option><option value="admin">管理员</option></select></label>
+      </div>
+      <div class="dialog-actions"><button type="button" class="btn ghost" data-close>取消</button><button type="submit" class="btn primary">创建用户</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="resetPasswordDialog" class="dialog">
+    <form method="dialog" id="resetPasswordForm" class="dialog-form">
+      <div class="dialog-head"><div><h3>重置密码</h3><p id="resetUser" class="muted"></p></div><button type="button" class="icon-btn" data-close>✕</button></div>
+      <label>新密码
+        <span class="password-wrap"><input id="resetPassword" type="text" required minlength="8" placeholder="至少 8 位"><button type="button" class="eye" id="genResetPassword">随机生成</button></span>
+      </label>
+      <p class="hint">重置后该用户所有登录会话立即失效，需要重新登录。</p>
+      <div class="dialog-actions"><button type="button" class="btn ghost" data-close>取消</button><button type="submit" class="btn primary">确认重置</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog" class="dialog drawer">
+    <div class="drawer-body">
+      <div class="dialog-head"><div><h3>用户详情</h3></div><button type="button" class="icon-btn" data-close>✕</button></div>
+      <div id="detailContent"></div>
+    </div>
+  </dialog>
+
+  <script src="app.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Debug only acceptance harness. It is NOT part of the release APK: the receiver class lives in
+      src/debug and this manifest is merged only into the debug variant.
+      It exists so that the multi sensor acceptance tests can be driven reproducibly by adb.
+    -->
+    <application>
+        <receiver
+            android:name="com.sensorlab.android.debug.AcceptanceReceiver"
+            android:exported="true"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="com.sensorlab.android.debug.START_RECORD" />
+                <action android:name="com.sensorlab.android.debug.STOP_RECORD" />
+                <action android:name="com.sensorlab.android.debug.DUMP_STATUS" />
+                <action android:name="com.sensorlab.android.debug.HARDWARE_REPORT" />
+                <action android:name="com.sensorlab.android.debug.EXPORT_LAST" />
+                <action android:name="com.sensorlab.android.debug.SENSOR_PROBE" />
+                <action android:name="com.sensorlab.android.debug.MULTI_CAMERA_AUDIT" />
+                <action android:name="com.sensorlab.android.debug.PRO_CAPTURE" />
+                <action android:name="com.sensorlab.android.debug.CALIB_CAPTURE" />
+                <action android:name="com.sensorlab.android.debug.ACCOUNT_SMOKE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

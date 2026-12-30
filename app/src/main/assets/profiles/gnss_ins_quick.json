@@ -1,0 +1,27 @@
+{
+  "schema": "sensorlab.profile/v1",
+  "id": "gnss_ins_quick",
+  "name": "GNSS/INS 快速采集",
+  "description": "60 秒 GNSS 原始观测（含 NMEA）+ IMU 100 Hz + 后置相机 30 fps，用于 GNSS/INS 与视觉惯性数据链路快速验证。",
+  "duration_s": 60,
+  "sources": [
+    {
+      "type": "imu",
+      "sensors": ["accel", "gyro", "rotation_vector"],
+      "rate_hz": 100
+    },
+    {
+      "type": "gnss",
+      "raw": true,
+      "nmea": true
+    },
+    {
+      "type": "camera",
+      "role": "back",
+      "fps": 30
+    }
+  ],
+  "post": [
+    {"type": "quality", "report": true}
+  ]
+}

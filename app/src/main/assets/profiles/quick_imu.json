@@ -1,0 +1,17 @@
+{
+  "schema": "sensorlab.profile/v1",
+  "id": "quick_imu",
+  "name": "IMU 快速采集",
+  "description": "30 秒高采样率 IMU（加速度计 / 陀螺仪 / 旋转矢量），用于姿态解算与零偏快速检查。",
+  "duration_s": 30,
+  "sources": [
+    {
+      "type": "imu",
+      "sensors": ["accel", "gyro", "rotation_vector"],
+      "rate_hz": 200
+    }
+  ],
+  "post": [
+    {"type": "quality", "report": true}
+  ]
+}

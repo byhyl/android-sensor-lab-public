@@ -1,0 +1,8 @@
+# Runtime dependencies (Python 3.12+)
+fastapi>=0.110
+uvicorn>=0.27
+pycryptodome>=3.19
+argon2-cffi>=23.1
+
+# Development / tests
+pytest>=7.0
